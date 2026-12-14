@@ -99,6 +99,7 @@ struct LibraryView: View {
                     } else {
                         SectionHeader(settings.libraryGrouping.title, count: library.groups(settings.libraryGrouping, from: filteredBooks).count)
                         GroupListSection(groups: library.groups(settings.libraryGrouping, from: filteredBooks))
+                            .clearOfVerticalBar()
                     }
                 }
                 .padding(.horizontal)
@@ -107,10 +108,12 @@ struct LibraryView: View {
             }
             .overlay(alignment: .bottom) {
                 if library.isScanning {
-                    ScanBanner().padding(.bottom, 12)
+                    ScanBanner().padding(.bottom, 12).clearOfVerticalBar()
                 }
             }
             .refreshable { await refresh() }
+            // Covers run under the Duo's vertical bar; the text rows stay beside it.
+            .runsUnderVerticalBar()
         }
     }
 
@@ -180,6 +183,8 @@ struct ContinueListeningSection: View {
                             .frame(width: 110)
                     }
                 }
+                // Room to pull the last cover out from under the bar.
+                .clearOfVerticalBar()
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
@@ -242,9 +247,15 @@ struct ContinueTile: View {
 }
 
 struct BookGridSection: View {
+    @Environment(\.verticalBar) private var bar
     let title: String
     let books: [Book]
     let layout: LibraryLayout
+
+    /// Under the Duo's vertical bar the usual 150 would spend the extra width on two wider
+    /// covers, each right-hand one a third behind the bar's buttons. A little smaller, and the
+    /// width holds one more column instead: three closed, six open.
+    private var minimumCover: CGFloat { bar.edges.isEmpty ? 150 : 126 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -254,7 +265,7 @@ struct BookGridSection: View {
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 24)
             } else if layout == .grid {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 22) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumCover, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 22) {
                     ForEach(books) { book in
                         NavigationLink(value: book) {
                             BookCardView(book: book)
@@ -272,6 +283,7 @@ struct BookGridSection: View {
                         Divider()
                     }
                 }
+                .clearOfVerticalBar()
             }
         }
     }

@@ -53,6 +53,7 @@ struct BookCardView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
+            .wrappingClearOfVerticalBar()
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
