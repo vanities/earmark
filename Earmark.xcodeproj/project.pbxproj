@@ -1355,7 +1355,7 @@
 			repositoryURL = "https://github.com/vanities/shelfkit.git";
 			requirement = {
 				kind = exactVersion;
-				version = 0.13.1;
+				version = 0.14.0;
 			};
 		};
 		93137C9C0A0D298A0C5437FF /* XCRemoteSwiftPackageReference "AMSMB2" */ = {
@@ -1363,7 +1363,7 @@
 			repositoryURL = "https://github.com/vanities/AMSMB2.git";
 			requirement = {
 				kind = exactVersion;
-				version = 4.0.4;
+				version = 4.0.5;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
