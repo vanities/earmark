@@ -64,9 +64,13 @@ struct PlayerContentView: View {
     var body: some View { content(for: book) }
 
     private func content(for book: Book) -> some View {
-        Group {
+        GeometryReader { geometry in
 #if IPHONE_DUO_LAYOUTS
-            if #available(iOS 27.1, *) {
+            // Split only where the display folds. On any other iPhone (1.0.3 split them all) the
+            // controls were squeezed off the bottom in portrait, and in landscape a split shows
+            // its primary view alone: the cover, with nothing to pause it. PlayerLayoutTests
+            // catches both, on an iOS 27.1 or later simulator.
+            if #available(iOS 27.1, *), geometry.displayFolds {
                 ArrangementView {
                     artwork(for: book)
                         .frame(maxWidth: 300, maxHeight: 300)
@@ -100,6 +104,7 @@ struct PlayerContentView: View {
         .background { PlayerBackdrop(artworkID: book.artworkID) }
     }
 
+    /// The player on a display with no fold: a phone, an iPad, the outside of an iPhone Duo.
     private func resizableContent(for book: Book) -> some View {
         GeometryReader { geometry in
             if geometry.size.width >= 560 {
@@ -338,6 +343,19 @@ struct PlayerContentView: View {
             parts.append("\(player.bookRemaining.adjusted(forSpeed: player.speed).shortDurationString) at \(TransportControls.speedLabel(player.speed))")
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+extension GeometryProxy {
+    /// Whether the display under this view folds, flat or bent. False on a phone, an iPad, and
+    /// the outside of a closed iPhone Duo.
+    var displayFolds: Bool {
+#if IPHONE_DUO_LAYOUTS
+        if #available(iOS 27.1, *) {
+            return !reservedRegions(kind: .division, options: .includeInactive).isEmpty
+        }
+#endif
+        return false
     }
 }
 

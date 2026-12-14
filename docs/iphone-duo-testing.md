@@ -47,6 +47,8 @@ npx --yes agent-device@0.21.20 close --session duo-review --json
 
 The hinge helper depends on private simulator HID behavior and the selected simulator SDK. Keep the version pinned and verify readback after toolchain updates. Do not substitute `simctl io screenConfig power`: switching display power does not change the actual hinge state.
 
+With Xcode 27.2 (27B52) on 2026-12-14, `fold` still changed the pose but its angle readback failed with "CoreDevice reported no hinge angle sample". Confirm the pose from the lit display and the screenshot size (2853 x 2007 px inner, 1398 x 2034 px outer), and from the layout: in the book pose the player's two panes meet at the fold.
+
 ## Book, flat, and tabletop
 
 **Flat** means fully open. **Book** means partially open with the hinge vertical in the app. **Tabletop** is the laptop-like pose with the lower half lying flat, the upper half raised, and the hinge horizontal. It is not a separate verified CLI preset: it needs a partial fold plus the corresponding physical quarter-turn.
@@ -80,6 +82,8 @@ On 2026-10-04 a scoped Xcode 27.1 XCTest set XCUIDevice.shared.orientation to la
 ## App-specific checks
 
 Verify artwork and playback controls in the expanded player. For playback continuity, use actual audio and assert that elapsed time advances across the pose change; stop playback after the check.
+
+The player splits into a cover pane and a controls pane only where the display folds (`GeometryProxy.displayFolds`): the open Duo, flat or bent. An ordinary iPhone, an iPad, and the closed Duo's outer display get the resizable layout. Version 1.0.3 split every iPhone on iOS 27.1 or later, which pushed the AirPlay row off the bottom in portrait and left landscape with the cover alone, because a split shows only its primary view on a landscape phone. After any change to that gate, run `PlayerLayoutTests` on an iOS 27.1 or later simulator (on an earlier runtime the split never runs, so the tests pass whatever the gate does), and open the player on an ordinary iPhone in portrait and landscape as well as on the Duo closed, flat, and book.
 
 Installed app bundle ID: `com.vanities.earmark`.
 
