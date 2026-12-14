@@ -26,13 +26,20 @@ spec = importlib.util.spec_from_file_location("tf", ROOT / "testflight.py")
 tf = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tf)  # type: ignore[union-attr]
 
-VERSION = "1.0.2"
+VERSION = "1.1.0"
+# What 1.0.0 through 1.0.3 used in App Store Connect. MANUAL holds an approved version until
+# someone presses Release.
+RELEASE_TYPE = "AFTER_APPROVAL"
 LOCALE = "en-US"
 SITE = "https://am2.biz/earmark"
 
 COPY = {
     "subtitle": "MP3, M4B & offline listening",
-    "promotionalText": "Your audiobook collection, ready for the next chapter. Listen from Files or your NAS, save books for offline trips, and make every book feel at home.",
+    # None leaves the listing's promotional text alone. The listing has had none since 1.0.2
+    # (2026-10-21) and nobody recorded why, so setup must not put the 1.0.0 text back by itself.
+    # To restore it: "Your audiobook collection, ready for the next chapter. Listen from Files or
+    # your NAS, save books for offline trips, and make every book feel at home."
+    "promotionalText": None,
     "description": """Your audiobooks. Your files. Your place in the story.
 
 Earmark brings your MP3s, M4Bs and other audio files into a personal audiobook library. Listen from folders in Files or iCloud Drive, stream from your NAS, or download books for offline listening. No account, subscription or ads.
@@ -59,11 +66,9 @@ Source code: github.com/vanities/earmark
 
 Supported audio: MP3, M4A, M4B, AAC, WAV, AIFF, CAF and FLAC.""",
     "keywords": "player,nas,smb,carplay,chapters,sleep,timer,bookmarks,speed,folders,library,flac,wav,aac",
-    "whatsNew": """Fixed the current chapter and playback position falling behind after changing chapters or scrubbing in Now Playing.
-Improved pause, interruption, sleep timer and track-skipping behavior.
-Fixed bookmark-note editing when playback advances to another book and improved widget updates.
-More reliable NAS downloads, retries and WAV streaming on iOS 27.
-Hidden books now stay hidden when restoring library backups.""",
+    "whatsNew": """Adding a NAS share is easier: Choose Share and Folder… lists your NAS's shares and folders, so you no longer need to know a share's name or type a path. Shares that only allow guests work now too; leave Username and Password empty.
+When a connection fails, Earmark now tells you why: a share that doesn't exist, a refused login, or a NAS it couldn't reach.
+Fixed the full-screen player on iPhones running iOS 27.1 or later: the AirPlay button was cut off in portrait, and the playback controls were missing in landscape.""",
     "copyright": "2026 AM2 LLC",
     "supportUrl": f"{SITE}/support",
     "marketingUrl": SITE,
@@ -140,8 +145,8 @@ def editable_version(asc: Store, app_id: str, create: bool) -> dict | None:
             return version
     if not create:
         return None
-    created = asc.post("/v1/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": VERSION, "releaseType": "MANUAL"}, "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}})
-    print(f"  ✓ created version {VERSION} (manual release)")
+    created = asc.post("/v1/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": VERSION, "releaseType": RELEASE_TYPE}, "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}})
+    print(f"  ✓ created version {VERSION} (release {RELEASE_TYPE})")
     return created["data"]
 
 
@@ -186,13 +191,13 @@ def cmd_setup(asc: Store, phone: str | None) -> None:
     version = editable_version(asc, app_id, create=True)
     if version:
         loc = version_localization(asc, version["id"])
-        attrs = {k: COPY[k] for k in ("description", "keywords", "promotionalText", "whatsNew", "supportUrl", "marketingUrl")}
+        attrs = {k: COPY[k] for k in ("description", "keywords", "promotionalText", "whatsNew", "supportUrl", "marketingUrl") if COPY[k] is not None}
         result = asc.patch_ok(f"/v1/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": attrs}})
         if "_status" in result and "whatsNew" in result["_text"]:
             attrs.pop("whatsNew")  # not editable on an app's first version
             result = asc.patch_ok(f"/v1/appStoreVersionLocalizations/{loc['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": attrs}})
         report(f"version {version['attributes']['versionString']} copy (description, keywords, URLs)", result)
-        report(f"version {VERSION}: manual release, copyright", asc.patch_ok(f"/v1/appStoreVersions/{version['id']}", {"data": {"type": "appStoreVersions", "id": version["id"], "attributes": {"versionString": VERSION, "releaseType": "MANUAL", "copyright": COPY["copyright"]}}}))
+        report(f"version {VERSION}: release {RELEASE_TYPE}, copyright", asc.patch_ok(f"/v1/appStoreVersions/{version['id']}", {"data": {"type": "appStoreVersions", "id": version["id"], "attributes": {"versionString": VERSION, "releaseType": RELEASE_TYPE, "copyright": COPY["copyright"]}}}))
 
         if phone:
             set_review_details(asc, version["id"], phone)
