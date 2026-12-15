@@ -98,7 +98,9 @@ struct LibraryView: View {
                         BookGridSection(title: searchText.isEmpty ? "All Books" : "Results", books: filteredBooks, layout: settings.libraryLayout)
                     } else {
                         SectionHeader(settings.libraryGrouping.title, count: library.groups(settings.libraryGrouping, from: filteredBooks).count)
+                            .clearOfVerticalBar()
                         GroupListSection(groups: library.groups(settings.libraryGrouping, from: filteredBooks))
+                            .clearOfVerticalBar()
                     }
                 }
                 .padding(.horizontal)
@@ -107,10 +109,12 @@ struct LibraryView: View {
             }
             .overlay(alignment: .bottom) {
                 if library.isScanning {
-                    ScanBanner().padding(.bottom, 12)
+                    ScanBanner().padding(.bottom, 12).clearOfVerticalBar()
                 }
             }
             .refreshable { await refresh() }
+            // Covers run under the Duo's vertical bar; the text rows stay beside it.
+            .runsUnderVerticalBar()
         }
     }
 
@@ -173,6 +177,8 @@ struct ContinueListeningSection: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Continue Listening")
                 .font(.headline)
+                // A heading starts under the bar in a right-to-left layout.
+                .clearOfVerticalBar()
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(books.prefix(12)) { book in
@@ -180,6 +186,8 @@ struct ContinueListeningSection: View {
                             .frame(width: 110)
                     }
                 }
+                // Room to pull the last cover out from under the bar.
+                .clearOfVerticalBar()
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
@@ -242,6 +250,7 @@ struct ContinueTile: View {
 }
 
 struct BookGridSection: View {
+    @Environment(\.verticalBar) private var bar
     let title: String
     let books: [Book]
     let layout: LibraryLayout
@@ -249,12 +258,15 @@ struct BookGridSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title, count: books.count)
+                .clearOfVerticalBar()
             if books.isEmpty {
                 Text("No matches.")
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 24)
+                    .clearOfVerticalBar()
             } else if layout == .grid {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 22) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: bar.minimumCover(usual: 150), maximum: 240), spacing: 16, alignment: .top)],
+                          alignment: .leading, spacing: 22) {
                     ForEach(books) { book in
                         NavigationLink(value: book) {
                             BookCardView(book: book)
@@ -272,6 +284,7 @@ struct BookGridSection: View {
                         Divider()
                     }
                 }
+                .clearOfVerticalBar()
             }
         }
     }

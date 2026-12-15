@@ -45,6 +45,7 @@ struct AuthorShelfView: View {
                     }
                     .pickerStyle(.segmented)
                 }
+                .clearOfVerticalBar()
 
                 switch arrangement {
                 case .sets:
@@ -60,6 +61,7 @@ struct AuthorShelfView: View {
             .padding(.horizontal)
             .padding(.bottom, 24)
         }
+        .runsUnderVerticalBar()
         .navigationTitle(group.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

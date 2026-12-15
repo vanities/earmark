@@ -105,11 +105,13 @@ struct GroupShelfView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
                 ShelfPageHeader(title: shelf.title, books: shelf.books, openPlayer: openPlayer)
+                    .clearOfVerticalBar()
                 BookGridSection(title: "Books", books: shelf.books, layout: settings.libraryLayout)
             }
             .padding(.horizontal)
             .padding(.bottom, 24)
         }
+        .runsUnderVerticalBar()
         .navigationTitle(shelf.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
