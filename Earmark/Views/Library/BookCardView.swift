@@ -14,22 +14,26 @@ struct BookCardView: View {
                         CoverProgressBar(fraction: progress.fraction(of: book))
                             .padding(8)
                             .accessibilityHidden(true)
+                            .besideVerticalBar()
                     }
                 }
                 .overlay(alignment: .topTrailing) {
-                    if progress.isFinished {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(.white, .green)
-                            .padding(8)
-                            .accessibilityHidden(true)
-                    } else if player.book?.id == book.id, player.isPlaying {
-                        Image(systemName: "speaker.wave.2.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(.white, Color.accentColor)
-                            .padding(8)
-                            .accessibilityHidden(true)
+                    Group {
+                        if progress.isFinished {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(.white, .green)
+                                .padding(8)
+                                .accessibilityHidden(true)
+                        } else if player.book?.id == book.id, player.isPlaying {
+                            Image(systemName: "speaker.wave.2.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(.white, Color.accentColor)
+                                .padding(8)
+                                .accessibilityHidden(true)
+                        }
                     }
+                    .besideVerticalBar(alignment: .trailing)
                 }
                 .overlay(alignment: .topLeading) {
                     if library.isRemote(book) {
@@ -40,6 +44,8 @@ struct BookCardView: View {
                             .foregroundStyle(.white)
                             .padding(8)
                             .accessibilityLabel("Remote")
+                            // The leading corner is the one under the bar in a right-to-left layout.
+                            .besideVerticalBar()
                     }
                 }
                 .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
@@ -53,7 +59,7 @@ struct BookCardView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
-            .wrappingClearOfVerticalBar()
+            .besideVerticalBar()
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)

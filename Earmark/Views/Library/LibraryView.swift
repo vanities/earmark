@@ -98,6 +98,7 @@ struct LibraryView: View {
                         BookGridSection(title: searchText.isEmpty ? "All Books" : "Results", books: filteredBooks, layout: settings.libraryLayout)
                     } else {
                         SectionHeader(settings.libraryGrouping.title, count: library.groups(settings.libraryGrouping, from: filteredBooks).count)
+                            .clearOfVerticalBar()
                         GroupListSection(groups: library.groups(settings.libraryGrouping, from: filteredBooks))
                             .clearOfVerticalBar()
                     }
@@ -176,6 +177,8 @@ struct ContinueListeningSection: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Continue Listening")
                 .font(.headline)
+                // A heading starts under the bar in a right-to-left layout.
+                .clearOfVerticalBar()
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(books.prefix(12)) { book in
@@ -252,20 +255,18 @@ struct BookGridSection: View {
     let books: [Book]
     let layout: LibraryLayout
 
-    /// Under the Duo's vertical bar the usual 150 would spend the extra width on two wider
-    /// covers, each right-hand one a third behind the bar's buttons. A little smaller, and the
-    /// width holds one more column instead: three closed, six open.
-    private var minimumCover: CGFloat { bar.edges.isEmpty ? 150 : 126 }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title, count: books.count)
+                .clearOfVerticalBar()
             if books.isEmpty {
                 Text("No matches.")
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 24)
+                    .clearOfVerticalBar()
             } else if layout == .grid {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumCover, maximum: 240), spacing: 16, alignment: .top)], alignment: .leading, spacing: 22) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: bar.minimumCover(usual: 150), maximum: 240), spacing: 16, alignment: .top)],
+                          alignment: .leading, spacing: 22) {
                     ForEach(books) { book in
                         NavigationLink(value: book) {
                             BookCardView(book: book)

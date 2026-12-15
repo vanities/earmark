@@ -31,6 +31,16 @@ struct VerticalBar: Equatable {
         isAccessibilitySize ? VerticalBar() : self
     }
 
+    /// The narrowest a cover may be in a grid: its `usual` minimum, or 126 under the bar.
+    ///
+    /// The Duo is 466 pt wide closed and 951 open. With 16 pt margins and gutters, 126 fits
+    /// three columns closed and six open, and an even count puts the open display's fold in a
+    /// gutter. A grid's own minimum is sized for the column beside the bar or for an iPad, and
+    /// would spend the bar's width on wider covers instead of one more column.
+    func minimumCover(usual: CGFloat) -> CGFloat {
+        edges.isEmpty ? usual : 126
+    }
+
     /// How far a box `width` wide reaches under the bar. `container` is the scroll view's
     /// bounds in the box's own coordinates.
     func overlap(ofWidth width: CGFloat, in container: CGRect, rightToLeft: Bool) -> VerticalBar {
@@ -52,12 +62,13 @@ extension EnvironmentValues {
 
 extension View {
     /// Lets a scroll view of covers run under the bar, so a grid gains a column there. The bar's
-    /// buttons float over the covers, as they float over any app's content.
+    /// buttons float over the covers, as they float over any app's content. Pass `false` where
+    /// the grid would gain no column, and it lays out beside the bar as before.
     ///
-    /// Inside it, a row or control keeps beside the bar with `clearOfVerticalBar()`, and the
-    /// text under a cover wraps at the bar with `wrappingClearOfVerticalBar()`.
-    func runsUnderVerticalBar() -> some View {
-        modifier(RunsUnderVerticalBar())
+    /// Inside it, a row or control keeps beside the bar with `clearOfVerticalBar()`, and what
+    /// sits on or under a cover with `besideVerticalBar()`.
+    func runsUnderVerticalBar(_ runs: Bool = true) -> some View {
+        modifier(RunsUnderVerticalBar(runs: runs))
     }
 
     /// Keeps a full-width row or control beside the bar inside a scroll view that runs under it.
@@ -66,20 +77,31 @@ extension View {
         modifier(ClearOfVerticalBar())
     }
 
-    /// For the text under a cover: a column that reaches under the bar would have its title cut
-    /// off by the bar's buttons, so it wraps at the bar instead.
-    func wrappingClearOfVerticalBar() -> some View {
-        modifier(WrapClearOfVerticalBar())
+    /// For what sits on or under a cover: its caption, a badge, a progress bar. In the column
+    /// that reaches under the bar these would sit behind the bar's buttons, so they are held to
+    /// the part of the cover beside the bar. A title wraps there, and a trailing badge moves in.
+    func besideVerticalBar(alignment: Alignment = .leading) -> some View {
+        modifier(BesideVerticalBar(alignment: alignment))
     }
 }
 
+/// Hands the bar to a grid built by the page itself, whose own environment is the page's and
+/// so never has the bar in it.
+struct VerticalBarReader<Content: View>: View {
+    @Environment(\.verticalBar) private var bar
+    @ViewBuilder let content: (VerticalBar) -> Content
+
+    var body: some View { content(bar) }
+}
+
 private struct RunsUnderVerticalBar: ViewModifier {
+    let runs: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var measured = VerticalBar()
 
     func body(content: Content) -> some View {
         let onPhone = UIDevice.current.userInterfaceIdiom == .phone
-        let bar = measured.unlessText(isAccessibilitySize: typeSize.isAccessibilitySize)
+        let bar = runs ? measured.unlessText(isAccessibilitySize: typeSize.isAccessibilitySize) : VerticalBar()
         return content
             .environment(\.verticalBar, bar)
             .ignoresSafeArea(.container, edges: bar.edges)
@@ -102,7 +124,8 @@ private struct ClearOfVerticalBar: ViewModifier {
     }
 }
 
-private struct WrapClearOfVerticalBar: ViewModifier {
+private struct BesideVerticalBar: ViewModifier {
+    let alignment: Alignment
     @Environment(\.verticalBar) private var bar
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var overlap = VerticalBar()
@@ -113,8 +136,9 @@ private struct WrapClearOfVerticalBar: ViewModifier {
         return content
             .padding(.leading, overlap.leading)
             .padding(.trailing, overlap.trailing)
-            // The box that is measured spans the cell, so padding the text cannot move it.
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // The box that is measured spans the cell, so padding what is in it cannot move it.
+            // Away from the bar there is no box, and the view lays out exactly as it did.
+            .frame(maxWidth: bar.edges.isEmpty ? nil : .infinity, alignment: alignment)
             .onGeometryChange(for: VerticalBar.self) { geometry in
                 guard !bar.edges.isEmpty,
                       let container = geometry.bounds(of: .scrollView(axis: .vertical)) else { return VerticalBar() }

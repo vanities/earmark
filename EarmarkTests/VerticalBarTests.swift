@@ -42,6 +42,16 @@ final class VerticalBarTests: XCTestCase {
                       "at accessibility sizes the third column's title is three letters wide, so the grid stays beside the bar")
     }
 
+    func testCoverMinimumUnderTheBarFitsThreeColumnsClosedAndSixOpen() {
+        let bar = VerticalBar(safeArea: insets(trailing: 84), onPhone: true)
+        let minimum = bar.minimumCover(usual: 170)
+        // An adaptive grid with 16 pt margins and gutters fits this many columns.
+        func columns(displayWidth: CGFloat) -> Int { Int((displayWidth - 32 + 16) / (minimum + 16)) }
+        XCTAssertEqual(columns(displayWidth: 466), 3, "the closed Duo gains a third column")
+        XCTAssertEqual(columns(displayWidth: 951), 6, "the open Duo gets an even count, so the fold falls in a gutter")
+        XCTAssertEqual(VerticalBar().minimumCover(usual: 170), 170, "away from the bar a grid keeps its own minimum")
+    }
+
     // A closed Duo: the scroll view is 466 wide, the bar takes its last 84. Three 134-wide
     // columns with 16 of padding and 16 between them start at 16, 166 and 316.
     private let closedDuo = VerticalBar(safeArea: EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 84), onPhone: true)
