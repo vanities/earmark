@@ -80,6 +80,9 @@ extension View {
     /// For what sits on or under a cover: its caption, a badge, a progress bar. In the column
     /// that reaches under the bar these would sit behind the bar's buttons, so they are held to
     /// the part of the cover beside the bar. A title wraps there, and a trailing badge moves in.
+    ///
+    /// Takes one view. A `Group` of two caption lines came back as one centered stack with its
+    /// own spacing, on every device, so wrap a caption's lines in a `VStack` first.
     func besideVerticalBar(alignment: Alignment = .leading) -> some View {
         modifier(BesideVerticalBar(alignment: alignment))
     }
